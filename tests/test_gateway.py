@@ -100,6 +100,19 @@ def verify(port, servers):
     result = json.loads(body)
     assert status == 200 and result["service"] == "Closet" and result["path"] == path
 
+    path = "/api/v1/social/posts?mode=following&q=ropa+de+invierno&before=A%2BB"
+    status, headers, body = request(port, path, headers=auth)
+    feed = json.loads(body)
+    assert status == 200 and feed["service"] == "Social" and feed["path"] == path
+    assert feed["authorization"] == auth["Authorization"] and feed["request_id"] == headers["x-request-id"]
+
+    path = "/api/v1/social/posts"
+    post = b'{"kind":"PHOTO","caption":"Test","photo":"AAE="}'
+    status, _, body = request(port, path, "POST", post, {**auth, "Content-Type": "application/json"})
+    assert status == 200 and json.loads(body)["body"] == post.hex()
+    status, headers, _ = request(port, path, "PUT", b"{}", auth)
+    assert status == 405 and headers["allow"] == "GET, POST"
+
     path = "/api/v1/outfit-visualizations"
     photo = b'{"person_photo":"placeholder"}'
     status, _, body = request(port, path, "POST", photo, {**auth, "Content-Type": "application/json"})
@@ -136,7 +149,8 @@ def verify(port, servers):
 
 
 def main(executable):
-    services = {"IAM": "IAM", "CLOSET": "Closet", "RECOMMENDATION": "Recommendation", "TRYON3D": "TryOn"}
+    services = {"IAM": "IAM", "CLOSET": "Closet", "RECOMMENDATION": "Recommendation",
+                "TRYON3D": "TryOn", "SOCIAL": "Social"}
     with contextlib.ExitStack() as stack, tempfile.TemporaryDirectory() as cwd:
         env = os.environ.copy()
         servers = {}

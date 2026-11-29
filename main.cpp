@@ -61,7 +61,7 @@ struct Destination
 
     HttpClientPtr client(bool slow)
     {
-        // Give short calls and long AI requests separate persistent connections.
+        // Give short calls and longer operations separate persistent connections.
         auto &counter = slow ? nextSlow : nextFast;
         const auto lane = counter.fetch_add(1, std::memory_order_relaxed) % 2;
         return clients[lane + (slow ? 2 : 0)];
@@ -211,11 +211,12 @@ class Gateway
   private:
     const bool tryOn3dEnabled_ = setting("GATEWAY_TRYON3D_ENABLED", "false") == "true";
     const unsigned visualizationTimeout_ = number("GATEWAY_VISUALIZATION_TIMEOUT", 55, 900);
-    Destination destinations_[4]{
+    Destination destinations_[static_cast<std::size_t>(Service::Count)]{
         {"iam", "GATEWAY_IAM_ORIGIN", "http://127.0.0.1:8080", "GATEWAY_IAM_TIMEOUT", 15},
         {"closet", "GATEWAY_CLOSET_ORIGIN", "http://127.0.0.1:8081", "GATEWAY_CLOSET_TIMEOUT", 18},
         {"recommendation", "GATEWAY_RECOMMENDATION_ORIGIN", "http://127.0.0.1:8085", "GATEWAY_RECOMMENDATION_TIMEOUT", 170},
-        {"try-on-3d", "GATEWAY_TRYON3D_ORIGIN", "http://127.0.0.1:8000", "GATEWAY_TRYON3D_TIMEOUT", 285}
+        {"try-on-3d", "GATEWAY_TRYON3D_ORIGIN", "http://127.0.0.1:8000", "GATEWAY_TRYON3D_TIMEOUT", 285},
+        {"social", "GATEWAY_SOCIAL_ORIGIN", "http://127.0.0.1:8083", "GATEWAY_SOCIAL_TIMEOUT", 55}
     };
 };
 }

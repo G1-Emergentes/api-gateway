@@ -37,6 +37,15 @@ const Route routes[] = {
     {S::Recommendation, "conversations/:id/messages", std::regex("/api/v1/conversations" + id + "/messages"), {Post}, true},
     {S::Recommendation, "outfit-examples/search", std::regex("/api/v1/outfit-examples/search"), {Post}, false},
 
+    {S::Social, "social/me", std::regex("/api/v1/social/me"), {Get, Put}, false},
+    {S::Social, "social/people", std::regex("/api/v1/social/people(" + id + ")?"), {Get}, false},
+    {S::Social, "social/follow", std::regex("/api/v1/social/people" + id + "/follow"), {Put, Delete}, false},
+    {S::Social, "social/posts", std::regex("/api/v1/social/posts"), {Get, Post}, true},
+    {S::Social, "social/posts/:id", std::regex("/api/v1/social/posts" + id), {Get, Delete}, false},
+    {S::Social, "social/post marks", std::regex("/api/v1/social/posts" + id + "/(like|save)"), {Put, Delete}, false},
+    {S::Social, "social/post comments", std::regex("/api/v1/social/posts" + id + "/comments"), {Get, Post}, false},
+    {S::Social, "social/comments/:id", std::regex("/api/v1/social/comments" + id), {Delete}, false},
+
     {S::TryOn3d, "try-on/models", std::regex("/api/v1/try-on/garments/models"), {Get}, false},
     {S::TryOn3d, "try-on/model", std::regex("/api/v1/try-on/garments" + id + "/model"), {Get, Post}, true},
     {S::TryOn3d, "try-on/model assets", std::regex("/api/v1/try-on/garments" + id + "/model/(info|thumbnail)"), {Get}, false},

@@ -1,3 +1,4 @@
+#include "ApiDocumentation.h"
 #include "Routes.h"
 
 #include <drogon/drogon.h>
@@ -216,13 +217,14 @@ class Gateway
         {"closet", "GATEWAY_CLOSET_ORIGIN", "http://127.0.0.1:8081", "GATEWAY_CLOSET_TIMEOUT", 18},
         {"recommendation", "GATEWAY_RECOMMENDATION_ORIGIN", "http://127.0.0.1:8085", "GATEWAY_RECOMMENDATION_TIMEOUT", 170},
         {"try-on-3d", "GATEWAY_TRYON3D_ORIGIN", "http://127.0.0.1:8000", "GATEWAY_TRYON3D_TIMEOUT", 285},
-        {"social", "GATEWAY_SOCIAL_ORIGIN", "http://127.0.0.1:8083", "GATEWAY_SOCIAL_TIMEOUT", 55}
+        {"social", "GATEWAY_SOCIAL_ORIGIN", "http://127.0.0.1:8083", "GATEWAY_SOCIAL_TIMEOUT", 55},
+        {"store", "GATEWAY_STORE_ORIGIN", "http://127.0.0.1:8086", "GATEWAY_STORE_TIMEOUT", 50}
     };
 };
 }
 }
 
-int main()
+int main(int, char **argv)
 {
     using namespace drogon;
     using namespace mirage::gateway;
@@ -245,6 +247,7 @@ int main()
         app().registerHandlerViaRegex("^/.*$", [&gateway](const HttpRequestPtr &request, Reply &&reply) {
             gateway.handle(request, std::move(reply));
         });
+        registerApiDocumentation(std::filesystem::absolute(argv[0]).parent_path() / "docs");
         app().run();
     }
     catch (const std::exception &exception)

@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 BINARY_MODEL = b"glTF\x00\x01\xff\x00"
+EXAMPLE_ID = "9a28cf68-9025-4d18-a8f5-9ec25d857e26"
 
 
 class Upstream(BaseHTTPRequestHandler):
@@ -86,7 +87,46 @@ def ready(process, port):
     raise RuntimeError("Gateway failed to start")
 
 
+def verify_store_documentation(port):
+    for path, mime, content in [
+        ("/docs", "text/html", b"/swagger"),
+        ("/swagger", "text/html", b"/docs/swagger-initializer.js"),
+        ("/docs/portal.css", "text/css", b".code-block"),
+        ("/docs/portal.js", "javascript", b"navigator.clipboard"),
+        ("/docs/swagger-ui-bundle.js", "javascript", b"SwaggerUIBundle"),
+        ("/docs/swagger-initializer.js", "javascript", b"/openapi.json"),
+    ]:
+        status, headers, body = request(port, path)
+        assert status == 200 and mime in headers["content-type"] and content in body, path
+        assert headers["x-content-type-options"] == "nosniff"
+
+    status, headers, body = request(port, "/openapi.json")
+    assert status == 200 and "application/json" in headers["content-type"]
+    spec = json.loads(body)
+    assert spec["servers"][0]["url"] == "/"
+
+    identifiers = {"storeId": EXAMPLE_ID, "itemId": EXAMPLE_ID, "keyId": EXAMPLE_ID,
+                   "sku": "DENIM-001", "code": f"e_{EXAMPLE_ID}_{'a' * 64}"}
+    operations = 0
+    for path, definition in spec["paths"].items():
+        target = "IAM" if path == "/api/v1/auth/login" else "Store"
+        for method, operation in definition.items():
+            if method == "parameters":
+                continue
+            auth = {"Authorization": "Bearer example-token"} if operation["security"] else {}
+            rendered_path = path.format(**identifiers)
+            status, headers, payload = request(port, rendered_path, method.upper(), headers=auth)
+            assert status == 200, (method, rendered_path, payload)
+            forwarded = json.loads(payload)
+            assert forwarded["service"] == target and forwarded["path"] == rendered_path
+            assert forwarded["authorization"] == auth.get("Authorization")
+            assert forwarded["request_id"] == headers["x-request-id"]
+            operations += 1
+    assert operations == 12
+
+
 def verify(port, servers):
+    verify_store_documentation(port)
     auth = {"Authorization": "Bearer test-token", "X-User-Id": "untrusted"}
     status, headers, body = request(port, "/api/v1/auth/me", headers=auth)
     identity = json.loads(body)
@@ -129,7 +169,8 @@ def verify(port, servers):
     assert status == 200 and headers["x-model-variant"] == "ar"
     assert headers["content-type"] == "model/gltf-binary" and body == BINARY_MODEL
 
-    for path in ["/api/v1/garments-private", "/api/v1/garments/%2e%2e", "/api/v1/try-on/generate", "/openapi.json"]:
+    for path in ["/api/v1/garments-private", "/api/v1/garments/%2e%2e", "/api/v1/try-on/generate",
+                 "/docs/LICENSE", "/docs/../main.cpp", "/internal/catalog-import"]:
         status, _, body = request(port, path)
         assert status == 404 and json.loads(body)["error"]["code"] == "ROUTE_NOT_FOUND", path
     status, headers, _ = request(port, "/api/v1/auth/login", "DELETE")
@@ -150,7 +191,7 @@ def verify(port, servers):
 
 def main(executable):
     services = {"IAM": "IAM", "CLOSET": "Closet", "RECOMMENDATION": "Recommendation",
-                "TRYON3D": "TryOn", "SOCIAL": "Social"}
+                "TRYON3D": "TryOn", "SOCIAL": "Social", "STORE": "Store"}
     with contextlib.ExitStack() as stack, tempfile.TemporaryDirectory() as cwd:
         env = os.environ.copy()
         servers = {}

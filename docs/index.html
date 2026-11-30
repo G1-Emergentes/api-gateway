@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Integra tu catálogo y emite códigos QR con la API de Mirage para tiendas.">
+  <title>Guía de integración · Mirage API para tiendas</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/docs/portal.css">
+  <script defer src="/docs/portal.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/docs" aria-label="Mirage para tiendas, inicio de la guía">Mirage <span>para tiendas</span></a>
+      <nav class="topbar-links" aria-label="Documentación">
+        <a href="/swagger">Swagger UI <span aria-hidden="true">↗</span></a>
+        <a href="/openapi.json" download>OpenAPI JSON</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav aria-label="En esta guía">
+        <p>Guía de integración</p>
+        <a href="#inicio">Introducción</a>
+        <a href="#autenticacion">Autenticación</a>
+        <a href="#primer-producto">Tu primer producto</a>
+        <a href="#catalogo">Sincronizar catálogo</a>
+        <a href="#qr">QR de exhibición y venta</a>
+        <a href="#errores">Errores y reintentos</a>
+      </nav>
+    </aside>
+
+    <main>
+      <section class="intro" id="inicio" aria-labelledby="title">
+        <p class="version">API REST · v1</p>
+        <h1 id="title">Integra tu tienda<br class="desktop-break"> con Mirage</h1>
+        <p class="lead">Publica prendas desde tu e-commerce o punto de venta. Genera QR para que tus clientes descubran un producto en tienda o guarden una compra en su armario digital.</p>
+        <div class="actions">
+          <a class="button primary" href="#primer-producto">Publicar mi primer producto <span aria-hidden="true">↓</span></a>
+          <a class="button secondary" href="/swagger">Explorar Swagger UI <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="base-url" aria-label="URL base de la API">
+          <span>URL base de este entorno</span>
+          <code id="api-origin">http://127.0.0.1:8088</code>
+        </div>
+      </section>
+
+      <section id="autenticacion">
+        <h2>Autenticación</h2>
+        <p>Envía <code>Authorization: Bearer &lt;credencial&gt;</code> en las operaciones protegidas. Usa una cuenta Mirage con correo confirmado para iniciar la integración.</p>
+        <dl class="credential-grid">
+          <div>
+            <dt>Token de sesión Mirage</dt>
+            <dd>El <code>access_token</code> del dueño permite administrar la tienda y crear o revocar claves. Para guardar o canjear un producto se usa el token del cliente.</dd>
+          </div>
+          <div>
+            <dt>API key de la tienda</dt>
+            <dd>Empieza por <code>mrg_</code>. <code>catalog_write</code> permite publicar, actualizar y archivar productos. <code>qr_issue</code> permite emitir QR. Selecciona los permisos que use tu sistema.</dd>
+          </div>
+        </dl>
+        <p class="note">Guarda la API key en un gestor de secretos de tu backend. Aparece una sola vez, al crearla. Para rotarla, emite una nueva, actualiza tu integración, verifica que funciona y revoca la anterior con su <code>keyId</code>.</p>
+        <p>En Swagger UI, abre <strong>Authorize</strong> y pega la credencial sin <code>Bearer</code>. Cambia a la API key cuando pases de administrar la tienda a probar tu integración.</p>
+      </section>
+
+      <section id="primer-producto">
+        <h2>Publica tu primer producto</h2>
+        <p>Ejecuta estos ejemplos en una terminal Bash con cURL y reemplaza los valores entre <code>&lt; &gt;</code>. Para probar, usa datos de una tienda de prueba en el entorno que te asignen.</p>
+        <ol class="steps">
+          <li>
+            <h3>Inicia sesión</h3>
+            <p>Usa la cuenta del dueño. Copia el <code>access_token</code> de la respuesta <code>200</code>.</p>
+            <div class="code-block">
+              <div class="code-header"><span><b>POST</b> /api/v1/auth/login</span><button type="button" data-copy="login" hidden>Copiar</button></div>
+              <pre><code id="login">BASE_URL='<span id="example-origin">http://127.0.0.1:8088</span>'
+curl -sS -X POST "$BASE_URL/api/v1/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"&lt;correo&gt;","password":"&lt;contraseña&gt;"}'</code></pre>
+            </div>
+          </li>
+          <li>
+            <h3>Registra la tienda</h3>
+            <p>Guarda el <code>id</code> devuelto en la respuesta <code>201</code> como <code>STORE_ID</code>. Si ya registraste tu tienda, reutiliza su ID.</p>
+            <div class="code-block">
+              <div class="code-header"><span><b>POST</b> /api/v1/stores</span><button type="button" data-copy="create-store" hidden>Copiar</button></div>
+              <pre><code id="create-store">ACCESS_TOKEN='&lt;access_token&gt;'
+curl -sS -X POST "$BASE_URL/api/v1/stores" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Tienda Demo","external_url":"https://tienda.example"}'</code></pre>
+            </div>
+          </li>
+          <li>
+            <h3>Crea una clave de integración</h3>
+            <p>Guarda <code>api_key</code> como <code>API_KEY</code> y <code>id</code> como <code>keyId</code>. El ejemplo activa ambos permisos para probar catálogo y QR.</p>
+            <div class="code-block">
+              <div class="code-header"><span><b>POST</b> /api/v1/stores/{storeId}/api-keys</span><button type="button" data-copy="create-key" hidden>Copiar</button></div>
+              <pre><code id="create-key">STORE_ID='&lt;id de la tienda&gt;'
+curl -sS -X POST "$BASE_URL/api/v1/stores/$STORE_ID/api-keys" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"label":"Prueba de integración","catalog_write":true,"qr_issue":true}'</code></pre>
+            </div>
+          </li>
+          <li>
+            <h3>Publica por SKU y verifica el catálogo</h3>
+            <p>La respuesta del <code>PUT</code> devuelve el producto con su <code>id</code>. Guárdalo como <code>ITEM_ID</code> para emitir un QR. El segundo comando consulta el listado público.</p>
+            <div class="code-block">
+              <div class="code-header"><span><b>PUT</b> /api/v1/stores/{storeId}/catalog/by-sku/{sku}</span><button type="button" data-copy="publish-item" hidden>Copiar</button></div>
+              <pre><code id="publish-item">API_KEY='&lt;api_key&gt;'
+curl -sS -X PUT "$BASE_URL/api/v1/stores/$STORE_ID/catalog/by-sku/DENIM-001" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "Casaca denim",
+    "description": "Casaca de corte recto con bolsillos frontales.",
+    "category": "OUTERWEAR",
+    "color": "BLUE",
+    "size": "M",
+    "external_url": "https://tienda.example/productos/casaca-denim"
+  }'
+
+curl -sS "$BASE_URL/api/v1/stores/$STORE_ID/catalog"</code></pre>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section id="catalogo">
+        <h2>Sincroniza tu catálogo</h2>
+        <ul class="details">
+          <li><strong>Identifica cada variante por SKU.</strong> El <code>PUT</code> crea o actualiza el producto de esa tienda conservando su <code>id</code>. Incluye todos los campos que quieras conservar. Los opcionales omitidos se guardan vacíos.</li>
+          <li><strong>Mapea los campos de tu sistema.</strong> Envía <code>name</code>, <code>description</code> y <code>category</code>. Consulta en Swagger los valores de categoría y color. <code>external_url</code> permite abrir la ficha del producto en tu tienda.</li>
+          <li><strong>Usa el CDN configurado en Mirage para las fotos.</strong> <code>image_url</code> es opcional y usa HTTPS. Para que Mirage pueda copiar la foto al armario, usa JPEG o PNG de hasta 5 MB.</li>
+          <li><strong>Lee todas las páginas.</strong> El listado devuelve hasta 50 productos activos por página. Envía <code>?cursor=&lt;next_cursor&gt;</code> hasta que <code>next_cursor</code> sea <code>null</code>.</li>
+          <li><strong>Retira un SKU si sale de tu catálogo.</strong> <code>DELETE /api/v1/catalog/{itemId}</code> lo archiva. Un nuevo <code>PUT</code> al mismo SKU lo reactiva.</li>
+        </ul>
+      </section>
+
+      <section id="qr">
+        <h2>QR de exhibición y venta</h2>
+        <div class="credential-grid">
+          <div>
+            <h3>Exhibición <code>EXHIBITION</code></h3>
+            <p>Imprime un QR por producto para etiquetas o exhibidores. El código abre la ficha y permite guardarla como referencia en la app.</p>
+          </div>
+          <div>
+            <h3>Adquisición <code>ACQUISITION</code></h3>
+            <p>Emite un QR por unidad vendida. El cliente lo canjea con su sesión de Mirage. La referencia <code>sale_unit_ref</code> identifica esa unidad dentro de la tienda.</p>
+          </div>
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span><b>POST</b> /api/v1/catalog/{itemId}/qr</span><button type="button" data-copy="issue-qr" hidden>Copiar</button></div>
+          <pre><code id="issue-qr">ITEM_ID='&lt;id del producto&gt;'
+curl -sS -X POST "$BASE_URL/api/v1/catalog/$ITEM_ID/qr" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"kind":"ACQUISITION","sale_unit_ref":"ticket-15:linea-2:unidad-1"}'</code></pre>
+        </div>
+        <p>Para exhibición, usa <code>{"kind":"EXHIBITION"}</code>. Guarda el campo <code>qr_svg</code> como archivo SVG para imprimirlo. En la app de escritorio puedes pegar <code>payload</code> en <strong>My Closet → Scan store QR</strong> para probarlo.</p>
+        <p class="note">Si el punto de venta reintenta emitir un QR de adquisición, envía el mismo producto y la misma <code>sale_unit_ref</code>. Mirage devuelve el mismo QR. Para dos unidades, genera dos referencias distintas.</p>
+      </section>
+
+      <section id="errores">
+        <h2>Errores y reintentos</h2>
+        <p>La API de tiendas devuelve <code>error.code</code> y <code>error.message</code>. Al pedir ayuda, comparte el encabezado <code>X-Request-Id</code>, la ruta y el estado HTTP. Mantén las credenciales y los QR de adquisición fuera de los registros.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Códigos de respuesta HTTP">
+          <table>
+            <thead><tr><th scope="col">HTTP</th><th scope="col">Qué revisar</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">400</th><td>Campos obligatorios, valores admitidos y formato del identificador.</td></tr>
+              <tr><th scope="row">401</th><td>Tipo de credencial, vigencia del token o revocación de la clave.</td></tr>
+              <tr><th scope="row">403</th><td>Permisos <code>catalog_write</code> o <code>qr_issue</code> de la clave.</td></tr>
+              <tr><th scope="row">404</th><td>Identificador y tienda asociada a la credencial. Revisa si el producto está activo.</td></tr>
+              <tr><th scope="row">409</th><td>Referencia de venta asociada a otro producto o QR canjeado por otra cuenta.</td></tr>
+              <tr><th scope="row">502–504</th><td>Falla temporal. Reintenta con espera progresiva cuando la operación sea segura de repetir.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Puedes repetir un <code>PUT</code> con el mismo SKU y cuerpo, o la emisión de un QR con la misma referencia y producto. Si registrar una tienda o crear una clave agota el tiempo de espera, verifica el resultado antes de repetir la solicitud para evitar duplicados.</p>
+      </section>
+      <footer class="guide-footer">
+        <a href="/swagger">Abrir Swagger UI <span aria-hidden="true">↗</span></a>
+        <a href="/openapi.json" download>Descargar OpenAPI JSON</a>
+      </footer>
+    </main>
+  </div>
+  <p id="copy-status" class="sr-only" role="status"></p>
+</body>
+</html>

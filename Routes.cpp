@@ -29,6 +29,18 @@ const Route routes[] = {
     {S::Closet, "outfit-visualizations", std::regex("/api/v1/outfit-visualizations"), {Post}, true},
     {S::Closet, "outfit-visualizations/:id", std::regex("/api/v1/outfit-visualizations" + id + "(/image)?"), {Get}, false},
 
+    {S::Store, "stores", std::regex("/api/v1/stores"), {Get, Post}, false},
+    {S::Store, "store", std::regex("/api/v1/stores" + id), {Put}, false},
+    {S::Store, "store catalog", std::regex("/api/v1/stores" + id + "/catalog"), {Get}, false},
+    {S::Store, "catalog image upload", std::regex("/api/v1/stores" + id + "/catalog/images"), {Post}, false},
+    {S::Store, "store catalog SKU", std::regex("/api/v1/stores" + id + "/catalog/by-sku/[A-Za-z0-9_.-]{1,64}"), {Put}, false},
+    {S::Store, "store credentials", std::regex("/api/v1/stores" + id + "/api-keys"), {Post}, false},
+    {S::Store, "store credential", std::regex("/api/v1/stores" + id + "/api-keys" + id), {Delete}, false},
+    {S::Store, "catalog item", std::regex("/api/v1/catalog" + id), {Delete}, false},
+    {S::Store, "catalog item action", std::regex("/api/v1/catalog" + id + "/(qr|wardrobe)"), {Post}, false},
+    {S::Store, "QR redeem", std::regex("/api/v1/qr/redeem"), {Post}, false},
+    {S::Store, "QR resolve", std::regex("/api/v1/qr/e_[A-Za-z0-9_-]{101}"), {Get}, false},
+
     {S::Recommendation, "recommendations", std::regex("/api/v1/recommendations"), {Get, Post}, true},
     {S::Recommendation, "recommendations/:id", std::regex("/api/v1/recommendations" + id), {Get}, false},
     {S::Recommendation, "recommendation feedback", std::regex("/api/v1/recommendations" + id + "/(favorite|reject)"), {Post}, false},

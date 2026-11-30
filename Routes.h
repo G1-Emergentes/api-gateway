@@ -7,7 +7,7 @@
 
 namespace mirage::gateway
 {
-enum class Service { Iam, Closet, Recommendation, TryOn3d, Social, Count };
+enum class Service { Iam, Closet, Recommendation, TryOn3d, Social, Store, Count };
 
 struct Route
 {

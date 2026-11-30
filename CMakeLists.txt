@@ -8,8 +8,18 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(Drogon CONFIG REQUIRED)
-add_executable(mirage-api-gateway main.cpp Routes.cpp)
+add_executable(mirage-api-gateway main.cpp Routes.cpp ApiDocumentation.cpp)
 target_link_libraries(mirage-api-gateway PRIVATE Drogon::Drogon)
+
+set(documentation_files
+    index.html portal.css portal.js openapi.json swagger.html swagger-initializer.js
+    swagger-ui.css swagger-ui-bundle.js LICENSE VENDOR.md)
+foreach(file IN LISTS documentation_files)
+    configure_file("docs/${file}" "${CMAKE_CURRENT_BINARY_DIR}/docs/${file}" COPYONLY)
+    foreach(configuration IN LISTS CMAKE_CONFIGURATION_TYPES)
+        configure_file("docs/${file}" "${CMAKE_CURRENT_BINARY_DIR}/${configuration}/docs/${file}" COPYONLY)
+    endforeach()
+endforeach()
 
 include(CTest)
 if(BUILD_TESTING)

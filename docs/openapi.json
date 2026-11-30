@@ -1,0 +1,1647 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Mirage API para tiendas",
+    "version": "1.0.0",
+    "description": "Registra tu tienda, publica un catálogo por SKU y emite QR para exhibición o venta. Cada operación protegida indica qué credencial acepta. Los ejemplos de escritura operan sobre el entorno al que accediste."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Gateway Mirage del entorno actual"
+    }
+  ],
+  "externalDocs": {
+    "description": "Guía de integración",
+    "url": "/docs"
+  },
+  "tags": [
+    {
+      "name": "Acceso",
+      "description": "Inicia sesión con una cuenta Mirage existente."
+    },
+    {
+      "name": "Tiendas",
+      "description": "Registra y administra los datos de tu tienda."
+    },
+    {
+      "name": "Claves de integración",
+      "description": "Emite y revoca las claves de tu backend."
+    },
+    {
+      "name": "Catálogo",
+      "description": "Publica, consulta y retira productos."
+    },
+    {
+      "name": "Códigos QR",
+      "description": "Emite QR desde el comercio y consulta los de exhibición. Guardar o canjear requiere la sesión del cliente."
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Acceso"
+        ],
+        "operationId": "login",
+        "summary": "Obtener el token de la cuenta",
+        "description": "Usa una cuenta Mirage con correo confirmado. Extrae access_token de la respuesta y pégalo en Authorize para administrar la tienda.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Sesión iniciada.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida, credenciales rechazadas o cuenta sin confirmar.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IamError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticación rechazada.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IamError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "El cuerpo supera 16 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IamError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiados intentos de inicio de sesión.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IamError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Proveedor de identidad o servicio no disponible.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/IamError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Servicio de identidad temporalmente no disponible.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IamError"
+                }
+              }
+            }
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stores": {
+      "post": {
+        "tags": [
+          "Tiendas"
+        ],
+        "operationId": "createStore",
+        "summary": "Registrar una tienda",
+        "description": "Requiere el access_token de la cuenta Mirage. Guarda id como storeId. Cada solicitud exitosa registra una tienda.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Tienda registrada.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Store"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidArgument"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stores/{storeId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StoreId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Tiendas"
+        ],
+        "operationId": "updateStore",
+        "summary": "Actualizar los datos de una tienda",
+        "description": "Requiere el access_token del dueño de la tienda. Si omites external_url, se guarda una cadena vacía.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tienda actualizada.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Store"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidArgument"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "STORE_NOT_FOUND. Tienda inexistente o fuera del acceso de la credencial.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stores/{storeId}/api-keys": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StoreId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Claves de integración"
+        ],
+        "operationId": "createStoreApiKey",
+        "summary": "Emitir una API key",
+        "description": "Requiere el access_token del dueño de la tienda. Guarda api_key en el gestor de secretos del backend e id como keyId para revocarla. El valor de api_key aparece en esta respuesta una sola vez.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Clave creada.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidArgument"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "STORE_NOT_FOUND. Tienda inexistente o fuera del acceso de la credencial.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKey"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stores/{storeId}/api-keys/{keyId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StoreId"
+        },
+        {
+          "$ref": "#/components/parameters/KeyId"
+        }
+      ],
+      "delete": {
+        "tags": [
+          "Claves de integración"
+        ],
+        "operationId": "revokeStoreApiKey",
+        "summary": "Revocar una API key",
+        "description": "Requiere el access_token del dueño de la tienda. La clave deja de autenticar nuevas solicitudes.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Clave revocada.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidArgument"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "KEY_NOT_FOUND. La clave no está bajo la tienda indicada o es inaccesible.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/api/v1/stores/{storeId}/catalog/by-sku/{sku}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StoreId"
+        },
+        {
+          "$ref": "#/components/parameters/Sku"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Catálogo"
+        ],
+        "operationId": "upsertCatalogItem",
+        "summary": "Publicar o actualizar un SKU",
+        "description": "Usa el access_token del dueño o la API key de esa tienda con permiso catalog_write. El par tienda y SKU identifica el producto. Un PUT con el mismo SKU conserva el id, reemplaza los campos editables y reactiva un producto archivado. Los opcionales omitidos se guardan vacíos.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Producto publicado o actualizado.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidArgument"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ScopeRequired"
+          },
+          "404": {
+            "description": "STORE_NOT_FOUND. Tienda inexistente o fuera del acceso de la credencial.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemInput"
+              },
+              "example": {
+                "name": "Casaca denim",
+                "description": "Casaca de corte recto con bolsillos frontales.",
+                "category": "OUTERWEAR",
+                "color": "BLUE",
+                "size": "M",
+                "external_url": "https://tienda.example/productos/casaca-denim"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stores/{storeId}/catalog": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StoreId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Catálogo"
+        ],
+        "operationId": "listCatalog",
+        "summary": "Consultar el catálogo público",
+        "description": "Devuelve hasta 50 productos activos. Reenvía next_cursor como cursor hasta que sea null. Un UUID sin productos visibles devuelve una lista vacía.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Página del catálogo.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidArgument"
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Valor next_cursor de la respuesta anterior. Omítelo para la primera página.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/catalog/{itemId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ItemId"
+        }
+      ],
+      "delete": {
+        "tags": [
+          "Catálogo"
+        ],
+        "operationId": "archiveCatalogItem",
+        "summary": "Retirar un producto del catálogo",
+        "description": "Usa el access_token del dueño o la API key de esa tienda con permiso catalog_write. La operación archiva el producto y lo oculta del listado y del QR de exhibición. Un PUT con el SKU lo reactiva.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Producto archivado.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidArgument"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ScopeRequired"
+          },
+          "404": {
+            "description": "ITEM_NOT_FOUND. Producto inexistente, fuera de alcance o inactivo según la operación.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/{itemId}/qr": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ItemId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Códigos QR"
+        ],
+        "operationId": "issueQr",
+        "summary": "Emitir un QR de exhibición o venta",
+        "description": "Usa el access_token del dueño o la API key de esa tienda con permiso qr_issue. EXHIBITION vuelve a entregar el QR activo del producto. ACQUISITION exige una referencia estable y única por unidad vendida en la tienda. Repetir referencia y producto devuelve el mismo QR.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "QR emitido. Imprime qr_svg o abre payload en la app Mirage.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedQr"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidArgument"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ScopeRequired"
+          },
+          "404": {
+            "description": "ITEM_NOT_FOUND. Producto inexistente, fuera de alcance o inactivo según la operación.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SALE_UNIT_CONFLICT. La referencia de venta ya está asociada a otro producto o fue revocada.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ExhibitionRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AcquisitionRequest"
+                  }
+                ]
+              },
+              "examples": {
+                "exhibicion": {
+                  "summary": "Exhibición en tienda",
+                  "value": {
+                    "kind": "EXHIBITION"
+                  }
+                },
+                "venta": {
+                  "summary": "Unidad vendida",
+                  "value": {
+                    "kind": "ACQUISITION",
+                    "sale_unit_ref": "ticket-15:linea-2:unidad-1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/qr/{code}": {
+      "parameters": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "description": "Código de exhibición devuelto en code.",
+          "schema": {
+            "type": "string",
+            "pattern": "^e_[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}_[0-9a-f]{64}$",
+            "minLength": 103,
+            "maxLength": 103
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Códigos QR"
+        ],
+        "operationId": "resolveExhibitionQr",
+        "summary": "Consultar el producto de un QR de exhibición",
+        "description": "Envía el valor code de un QR EXHIBITION. El prefijo mirage://qr/ pertenece al enlace que abre la app.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Producto asociado.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "QR_NOT_FOUND. Código inexistente, inválido o no disponible.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/{itemId}/wardrobe": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ItemId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Códigos QR"
+        ],
+        "operationId": "saveCatalogReference",
+        "summary": "Guardar un producto como referencia en el armario",
+        "description": "Requiere el access_token del cliente Mirage. El mismo cliente puede guardar una referencia por producto.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Referencia disponible en el armario.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WardrobeImport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidArgument"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "ITEM_NOT_FOUND. Producto inexistente, fuera de alcance o inactivo según la operación.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/api/v1/qr/redeem": {
+      "post": {
+        "tags": [
+          "Códigos QR"
+        ],
+        "operationId": "redeemAcquisitionQr",
+        "summary": "Guardar una compra en el armario del cliente",
+        "description": "Requiere el access_token del cliente Mirage y un código ACQUISITION. Si la importación queda pendiente, repetir el canje con la misma sesión conserva la reserva. Un canje completado devuelve el mismo garment_id al mismo cliente.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Compra disponible en el armario.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WardrobeImport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidArgument"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "QR_NOT_FOUND. Código inexistente, inválido o no disponible.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "QR_ALREADY_REDEEMED. La compra ya está reservada o canjeada por otra cuenta.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "$ref": "#/components/responses/BadGateway"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemRequest"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Pega el valor sin el prefijo Bearer. Usa el access_token de Mirage o la API key mrg_… según la operación. Cambia el valor en Authorize al pasar de administrar la tienda a probar tu integración."
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "description": "Identificador asignado por el gateway para rastrear una solicitud.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "parameters": {
+      "StoreId": {
+        "name": "storeId",
+        "in": "path",
+        "required": true,
+        "description": "UUID de la tienda, campo id de su registro.",
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a28cf68-9025-4d18-a8f5-9ec25d857e26"
+        }
+      },
+      "ItemId": {
+        "name": "itemId",
+        "in": "path",
+        "required": true,
+        "description": "UUID del producto, campo id del catálogo.",
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a28cf68-9025-4d18-a8f5-9ec25d857e26"
+        }
+      },
+      "KeyId": {
+        "name": "keyId",
+        "in": "path",
+        "required": true,
+        "description": "UUID de la clave, campo id recibido al emitirla.",
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a28cf68-9025-4d18-a8f5-9ec25d857e26"
+        }
+      },
+      "Sku": {
+        "name": "sku",
+        "in": "path",
+        "required": true,
+        "description": "SKU estable de la variante. Admite letras, dígitos, punto, guion y guion bajo.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+          "example": "DENIM-001"
+        }
+      }
+    },
+    "responses": {
+      "InvalidArgument": {
+        "description": "INVALID_ARGUMENT. Verifica los campos, el formato y las reglas indicadas.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "UNAUTHORIZED. Credencial ausente, inválida, revocada o de un tipo no aceptado.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ScopeRequired": {
+        "description": "SCOPE_REQUIRED. La clave no tiene el permiso requerido.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "BadGateway": {
+        "description": "UPSTREAM_UNAVAILABLE. El gateway no pudo conectarse al servicio.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Dependencia no disponible. Posibles códigos: SERVICE_UNAVAILABLE, DATABASE_UNAVAILABLE, IAM_UNAVAILABLE, CLOSET_UNAVAILABLE o CLAIM_UNAVAILABLE.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "GatewayTimeout": {
+        "description": "UPSTREAM_TIMEOUT. El gateway agotó el tiempo de espera.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "operaciones@tienda.example"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "access_token"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "description": "Token de sesión para operar con los permisos de la cuenta."
+          },
+          "token_type": {
+            "type": "string",
+            "example": "bearer"
+          },
+          "expires_in": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "Credencial de renovación gestionada por IAM."
+          },
+          "user": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "IamError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "invalid_credentials"
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "INVALID_ARGUMENT"
+              },
+              "message": {
+                "type": "string",
+                "example": "Se requiere un objeto JSON."
+              }
+            }
+          }
+        }
+      },
+      "StoreInput": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Tienda Demo"
+          },
+          "external_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(https://\\S+)?$",
+            "description": "URL HTTPS. Una cadena vacía representa un valor ausente."
+          }
+        }
+      },
+      "Store": {
+        "type": "object",
+        "required": [
+          "id",
+          "owner_user_id",
+          "name",
+          "external_url",
+          "active",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "9a28cf68-9025-4d18-a8f5-9ec25d857e26"
+          },
+          "owner_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "9a28cf68-9025-4d18-a8f5-9ec25d857e26"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Tienda Demo"
+          },
+          "external_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(https://\\S+)?$",
+            "description": "URL HTTPS. Una cadena vacía representa un valor ausente."
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateKey": {
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Sincronización de catálogo"
+          },
+          "catalog_write": {
+            "type": "boolean",
+            "default": true,
+            "description": "Permite publicar, actualizar o archivar productos."
+          },
+          "qr_issue": {
+            "type": "boolean",
+            "default": true,
+            "description": "Permite emitir QR de exhibición o adquisición."
+          }
+        },
+        "description": "Los permisos omitidos se habilitan. Al menos uno debe quedar habilitado.",
+        "example": {
+          "label": "Sincronización de catálogo",
+          "catalog_write": true,
+          "qr_issue": false
+        }
+      },
+      "IssuedKey": {
+        "type": "object",
+        "required": [
+          "id",
+          "api_key"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "9a28cf68-9025-4d18-a8f5-9ec25d857e26"
+          },
+          "api_key": {
+            "type": "string",
+            "pattern": "^mrg_[0-9a-f]{64}$",
+            "description": "Secreto visible una sola vez."
+          }
+        }
+      },
+      "ItemInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "category"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Casaca denim"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Casaca de corte recto con bolsillos frontales."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "TOP",
+              "BOTTOM",
+              "ONE_PIECE",
+              "OUTERWEAR",
+              "FOOTWEAR",
+              "ACCESSORY"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "",
+              "BLACK",
+              "WHITE",
+              "GRAY",
+              "BLUE",
+              "RED",
+              "GREEN",
+              "YELLOW",
+              "ORANGE",
+              "PURPLE",
+              "PINK",
+              "BROWN",
+              "BEIGE",
+              "MULTICOLOR"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "maxLength": 50,
+            "example": "M"
+          },
+          "image_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(https://\\S+)?$",
+            "description": "URL de una imagen en el CDN HTTPS aprobado. Para importar a la app debe ser JPEG o PNG de hasta 5 MB."
+          },
+          "external_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(https://\\S+)?$",
+            "description": "URL HTTPS. Una cadena vacía representa un valor ausente."
+          }
+        }
+      },
+      "CatalogItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "store_id",
+          "sku",
+          "name",
+          "description",
+          "category",
+          "color",
+          "size",
+          "image_url",
+          "external_url",
+          "active",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "9a28cf68-9025-4d18-a8f5-9ec25d857e26"
+          },
+          "store_id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "9a28cf68-9025-4d18-a8f5-9ec25d857e26"
+          },
+          "sku": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "example": "DENIM-001"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Casaca denim"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Casaca de corte recto con bolsillos frontales."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "TOP",
+              "BOTTOM",
+              "ONE_PIECE",
+              "OUTERWEAR",
+              "FOOTWEAR",
+              "ACCESSORY"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "",
+              "BLACK",
+              "WHITE",
+              "GRAY",
+              "BLUE",
+              "RED",
+              "GREEN",
+              "YELLOW",
+              "ORANGE",
+              "PURPLE",
+              "PINK",
+              "BROWN",
+              "BEIGE",
+              "MULTICOLOR"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "maxLength": 50,
+            "example": "M"
+          },
+          "image_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(https://\\S+)?$",
+            "description": "URL de una imagen en el CDN HTTPS aprobado. Para importar a la app debe ser JPEG o PNG de hasta 5 MB."
+          },
+          "external_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(https://\\S+)?$",
+            "description": "URL HTTPS. Una cadena vacía representa un valor ausente."
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CatalogPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/CatalogItem"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null en la última página."
+          }
+        }
+      },
+      "ExhibitionRequest": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "EXHIBITION"
+            ]
+          },
+          "sale_unit_ref": {
+            "type": "string",
+            "maxLength": 0,
+            "description": "Omite este campo para un QR de exhibición."
+          }
+        }
+      },
+      "AcquisitionRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "sale_unit_ref"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ACQUISITION"
+            ]
+          },
+          "sale_unit_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "example": "ticket-15:linea-2:unidad-1"
+          }
+        }
+      },
+      "IssuedQr": {
+        "type": "object",
+        "required": [
+          "kind",
+          "code",
+          "payload",
+          "qr_svg"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "EXHIBITION",
+              "ACQUISITION"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[ea]_[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}_[0-9a-f]{64}$",
+            "minLength": 103,
+            "maxLength": 103
+          },
+          "payload": {
+            "type": "string",
+            "pattern": "^mirage://qr/[ae]_",
+            "description": "Enlace contenido en el QR."
+          },
+          "qr_svg": {
+            "type": "string",
+            "description": "Contenido SVG del QR para guardar o imprimir."
+          }
+        }
+      },
+      "RedeemRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^a_[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}_[0-9a-f]{64}$",
+            "minLength": 103,
+            "maxLength": 103
+          }
+        }
+      },
+      "WardrobeImport": {
+        "type": "object",
+        "required": [
+          "garment_id"
+        ],
+        "properties": {
+          "garment_id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "9a28cf68-9025-4d18-a8f5-9ec25d857e26"
+          }
+        }
+      }
+    }
+  }
+}

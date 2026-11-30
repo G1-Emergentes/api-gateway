@@ -1,0 +1,13 @@
+**
+!CMakeLists.txt
+!Routes.cpp
+!Routes.h
+!ApiDocumentation.cpp
+!ApiDocumentation.h
+!main.cpp
+!docs/
+!docs/**
+!tests/
+!tests/**
+**/__pycache__/
+**/.env*

@@ -177,6 +177,33 @@
       }
     },
     "/api/v1/stores": {
+      "get": {
+        "tags": ["Tiendas"],
+        "operationId": "listOwnedStores",
+        "summary": "Listar mis tiendas activas",
+        "security": [{"BearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Tiendas de la cuenta autenticada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "name"],
+                    "properties": {
+                      "id": {"type": "string", "format": "uuid"},
+                      "name": {"type": "string"}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {"description": "Se requiere una sesión de Mirage."}
+        }
+      },
       "post": {
         "tags": [
           "Tiendas"
@@ -447,6 +474,42 @@
           "504": {
             "$ref": "#/components/responses/GatewayTimeout"
           }
+        }
+      }
+    },
+    "/api/v1/stores/{storeId}/catalog/images": {
+      "post": {
+        "tags": ["Catálogo"],
+        "operationId": "uploadCatalogPhoto",
+        "summary": "Subir una foto pública al catálogo",
+        "description": "Usa la sesión del dueño. Envía un JPEG o PNG de hasta 5 MiB y usa image_url al publicar el producto.",
+        "security": [{"BearerAuth": []}],
+        "parameters": [{"name": "storeId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {"schema": {"type": "string", "format": "binary"}},
+            "image/png": {"schema": {"type": "string", "format": "binary"}}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Foto disponible en la URL pública.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["image_url"],
+                  "properties": {"image_url": {"type": "string", "format": "uri"}}
+                }
+              }
+            }
+          },
+          "401": {"description": "Se requiere una sesión de Mirage."},
+          "404": {"description": "La tienda no está disponible para esta cuenta."},
+          "413": {"description": "La foto supera los 5 MiB."},
+          "415": {"description": "El archivo no es JPEG ni PNG."},
+          "503": {"description": "El almacenamiento no está disponible."}
         }
       }
     },

@@ -41,6 +41,10 @@ int main()
         {"/api/v1/social/posts/post-1/comments", Service::Social, Post, true},
         {"/api/v1/social/comments/comment-1", Service::Social, Delete, true},
         {"/api/v1/social/comments/comment-1", Service::Social, Get, false},
+        {"/api/v1/stores", Service::Store, Get, true},
+        {"/api/v1/stores", Service::Store, Post, true},
+        {"/api/v1/stores/store-1/catalog/images", Service::Store, Post, true},
+        {"/api/v1/stores/store-1/catalog/images", Service::Store, Get, false},
         {"/api/v1/try-on/garments/models", Service::TryOn3d, Get, true},
         {"/api/v1/try-on/garments/garment-1/model/ar-fit", Service::TryOn3d, Put, true}
     };
